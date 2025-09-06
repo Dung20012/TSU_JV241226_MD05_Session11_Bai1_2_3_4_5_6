@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true">
+    <!--
+       LOG_PATH: thư mục chứa file log.
+       Cú pháp ${LOG_PATH:-./logs} nghĩa là lấy biến LOG_PATH (từ env hoặc application.properties),
+       nếu không có thì dùng ./logs làm mặc định.
+    -->
+    <property name="LOG_PATH" value="${LOG_PATH:-./logs}"/>
+    <property name="LOG_FILE" value="${LOG_PATH}/application.log"/>
+
+    <!-- ===== Console appender (hiển thị ra console) ===== -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <!-- pattern: thời gian [thread] level logger - message -->
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- ===== Rolling file appender (ghi file, xoay theo ngày+size, nén .gz) ===== -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <!-- file hiện tại -->
+        <file>${LOG_FILE}</file>
+
+        <!--
+          SizeAndTimeBasedRollingPolicy: xoay theo ngày và giới hạn kích thước file mỗi file.
+          fileNamePattern chứa %d (ngày) và %i (index khi cùng ngày có nhiều file).
+        -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/app-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>       <!-- tối đa 10MB mỗi file trước khi tăng i -->
+            <maxHistory>30</maxHistory>           <!-- giữ tối đa 30 ngày lịch sử -->
+            <totalSizeCap>1GB</totalSizeCap>      <!-- tổng dung lượng log tối đa -->
+        </rollingPolicy>
+
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- ===== Các logger cụ thể (ví dụ giảm verboseness của Spring) ===== -->
+    <!-- Giữ Spring framework ở mức WARN để đỡ ồn -->
+    <logger name="org.springframework" level="WARN"/>
+    <!-- Bật DEBUG cho package app của bạn khi cần -->
+    <logger name="com.example" level="DEBUG"/>
+
+    <!-- ===== Root logger ===== -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+    <!-- ===== Ví dụ dùng profile (dev/prod) =====
+      <springProfile name="dev">
+        <logger name="com.example" level="DEBUG"/>
+      </springProfile>
+    -->
+</configuration>
